@@ -1,0 +1,1 @@
+import{t as e}from"./request-BIWITTS4.js";var t=()=>e.get(`/dashboard/summary`);export{t};

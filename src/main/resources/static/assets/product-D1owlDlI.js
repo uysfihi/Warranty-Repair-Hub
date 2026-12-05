@@ -1,0 +1,1 @@
+import{t as e}from"./request-DQJi9KC4.js";var t=t=>e.get(`/products`,{params:t}),n=t=>e.post(`/products`,t),r=(t,n)=>e.put(`/products/${t}`,n),i=t=>e.delete(`/products/${t}`),a=t=>e.get(`/products/expiring`,{params:t}),o=t=>e.get(`/products/expired`,{params:t});export{t as a,a as i,i as n,r as o,o as r,n as t};

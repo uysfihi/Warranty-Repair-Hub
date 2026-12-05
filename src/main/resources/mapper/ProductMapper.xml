@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.example.warrantyrepairhub.mapper.ProductMapper">
+
+    <!-- Add a product -->
+    <insert id="insertProduct" parameterType="org.example.warrantyrepairhub.pojo.entity.Product"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO products ( user_id, name, brand, model, category, serial_number,
+                                purchase_date, purchase_price, currency, warranty_start_date,
+                                warranty_end_date, description, created_at, updated_at )
+
+        VALUES ( #{userId}, #{name}, #{brand}, #{model}, #{category}, #{serialNumber},
+                #{purchaseDate}, #{purchasePrice}, #{currency}, #{warrantyStartDate},
+                #{warrantyEndDate}, #{description}, NOW(), NOW() )
+    </insert>
+
+
+    <select id="getProduct">
+        SELECT id, user_id, name, brand, model, category, serial_number,
+                purchase_date, purchase_price, currency, warranty_start_date,
+                warranty_end_date, description, created_at, updated_at
+        FROM products
+        WHERE user_id = #{userId}
+                <if test="param.name!=null and param.name!= ''">
+                    AND name LIKE CONCAT('%', #{param.name}, '%')
+                </if>
+                <if test="param.category!=null and param.category != ''">
+                    AND category LIKE CONCAT('%', #{param.category}, '%')
+                </if>
+                <if test="param.brand!=null and param.brand != ''">
+                    AND brand LIKE CONCAT('%', #{param.brand}, '%')
+                </if>
+
+
+        ORDER BY id DESC
+    </select>
+
+    <select id="getProductById">
+        SELECT id, user_id, name, brand, model, category, serial_number,
+                purchase_date, purchase_price, currency, warranty_start_date,
+                warranty_end_date, description, created_at, updated_at
+
+        FROM products
+        WHERE id = #{id} AND user_id = #{userId}
+    </select>
+
+    <update id="updateProduct">
+        UPDATE products
+        SET
+            name = #{name},
+            brand = #{brand},
+            model = #{model},
+            category = #{category},
+            serial_number = #{serialNumber},
+            purchase_date = #{purchaseDate},
+            purchase_price = #{purchasePrice},
+            currency = #{currency},
+            warranty_start_date = #{warrantyStartDate},
+            warranty_end_date = #{warrantyEndDate},
+            description = #{description},
+            updated_at = NOW()
+
+        WHERE id = #{id} AND user_id = #{userId}
+
+    </update>
+
+    <delete id="deleteProduct">
+        DELETE FROM products
+        WHERE id = #{id} AND user_id = #{userId}
+    </delete>
+
+
+    <select id="getExpiringProducts">
+        SELECT id, user_id, name, brand, model, category, serial_number,
+        purchase_date, purchase_price, currency, warranty_start_date,
+        warranty_end_date, description, created_at, updated_at
+        FROM products
+        WHERE user_id = #{userId}
+        <if test="param.days!=null">
+            AND warranty_end_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL #{param.days} DAY)
+        </if>
+
+        ORDER BY warranty_end_date ASC
+    </select>
+
+    <select id="getExpiredProducts">
+        SELECT id, user_id, name, brand, model, category, serial_number,
+        purchase_date, purchase_price, currency, warranty_start_date,
+        warranty_end_date, description, created_at, updated_at
+        FROM products
+        WHERE user_id = #{userId}
+
+        AND warranty_end_date &lt; CURDATE()
+
+        ORDER BY warranty_end_date DESC
+    </select>
+
+    <select id="getWarrantySummary"
+            resultType="org.example.warrantyrepairhub.pojo.dto.WarrantySummaryDTO">
+        SELECT
+            COUNT(*) AS totalProducts,
+            COUNT(CASE
+                WHEN warranty_end_date >= CURDATE()
+                THEN 1
+                END) AS activeWarranties,
+            COUNT(CASE
+                WHEN warranty_end_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 30 DAY)
+                THEN 1
+                END) AS expiringSoon,
+            COUNT(CASE
+                WHEN warranty_end_date &lt; CURDATE()
+                THEN 1
+                END) AS expiredWarranties
+
+        FROM products
+        WHERE user_id = #{userId}
+    </select>
+
+</mapper>

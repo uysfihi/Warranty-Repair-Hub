@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.example.warrantyrepairhub.mapper.DashboardMapper">
+    <select id="getAllDashboardSummary"
+            resultType="org.example.warrantyrepairhub.pojo.dto.DashboardSummaryDTO">
+        SELECT
+            COUNT(*) AS totalProducts,
+
+            (
+            SELECT
+                COUNT(*)
+                FROM repair_requests
+                WHERE user_id = #{userId}
+            ) AS totalRepairRequests,
+
+            (
+            SELECT
+                COUNT(*)
+                FROM repair_requests
+                WHERE user_id = #{userId}
+                AND status = 'PENDING'
+            ) AS pendingRequests,
+
+            (
+            SELECT
+                COUNT(*)
+                FROM repair_requests
+                WHERE user_id = #{userId}
+                AND status = 'IN_PROGRESS'
+            ) AS inProgressRequests,
+
+            (
+            SELECT
+                COUNT(*)
+                FROM repair_requests
+                WHERE user_id = #{userId}
+                AND status = 'COMPLETED'
+            ) AS completedRequests,
+
+            COUNT(
+            CASE
+            WHEN warranty_end_date > DATE_ADD(CURDATE(), INTERVAL 30 DAY)
+            THEN 1 END
+            ) AS activeWarranties,
+
+            COUNT(
+                CASE
+                WHEN warranty_end_date BETWEEN CURDATE()
+                AND DATE_ADD(CURDATE(), INTERVAL 30 DAY)
+                THEN 1 END
+            ) AS expiringSoon,
+
+            COUNT(
+                CASE
+                WHEN warranty_end_date &lt; CURDATE()
+                THEN 1 END
+            ) AS expiredWarranties
+
+        FROM products
+        WHERE user_id = #{userId}
+    </select>
+</mapper>

@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="org.example.warrantyrepairhub.mapper.RepairRequestMapper">
+
+    <insert id="insertRepairRequest">
+        INSERT INTO repair_requests (
+        user_id, product_id, issue_title, issue_description,
+        status, priority, image_url, created_at, updated_at )
+        VALUES (
+        #{userId}, #{productId}, #{issueTitle}, #{issueDescription},
+        #{status}, #{priority}, #{imageUrl}, #{createdAt}, #{updatedAt} )
+    </insert>
+
+    <select id="getAllRepairRequestsAndProducts"
+            resultType="org.example.warrantyrepairhub.pojo.dto.RepairRequestListDTO">
+        SELECT
+        r.id, r.product_id, p.name AS productName, p.brand, p.model, p.warranty_end_date,
+        r.issue_title, r.issue_description, r.image_url,
+        r.status, r.priority, r.created_at, r.updated_at
+
+        FROM repair_requests AS r
+        LEFT JOIN products AS p
+        ON r.product_id = p.id
+        AND p.user_id = r.user_id
+        WHERE r.user_id = #{userId}
+
+        <if test="param.status != null and param.status != ''">
+            AND r.status = #{param.status}
+        </if>
+        <if test="param.priority != null and param.priority != ''">
+            AND r.priority = #{param.priority}
+        </if>
+
+        ORDER BY r.created_at DESC
+    </select>
+
+    <select id="getRepairRequestById"
+            resultType="org.example.warrantyrepairhub.pojo.dto.RepairRequestListDTO">
+        SELECT
+                r.id, r.product_id, p.name AS productName, p.brand, p.model, p.warranty_end_date,
+                r.issue_title, r.issue_description,
+                r.status, r.priority, r.created_at, r.updated_at
+
+        FROM repair_requests r
+        LEFT JOIN products p
+        ON r.product_id = p.id
+        AND p.user_id = r.user_id
+        WHERE r.id = #{id} AND r.user_id = #{userId}
+    </select>
+
+    <update id="updateRepairRequestStatusById">
+        UPDATE repair_requests
+        SET status = #{rep.status}, updated_at = #{rep.updatedAt}
+        WHERE id = #{rep.id} AND user_id = #{userId}
+    </update>
+
+    <delete id="deleteRepairRequestById">
+        DELETE FROM repair_requests
+        WHERE id = #{id} AND user_id = #{userId}
+    </delete>
+
+
+    <select id="existsActiveRepairRequest">
+        SELECT EXISTS (
+                SELECT 1
+                    FROM repair_requests
+
+                    WHERE product_id = #{productId}
+                    AND user_id = #{userId}
+                    AND status IN ('PENDING', 'IN_PROGRESS')
+        )
+    </select>
+    
+    <select id="countActiveRepairRequest">
+        SELECT COUNT(*)
+            FROM repair_requests
+            WHERE product_id = #{productId}
+            AND user_id = #{userId}
+            AND status != 'COMPLETED'
+    </select>
+
+</mapper>
+
